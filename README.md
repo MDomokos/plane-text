@@ -21,7 +21,9 @@ Point, shoot, paste into the chat. The person on the other end needs nothing but
 
 ## running it
 
-Static site and PWA.
+<details>
+<summary><b>Static site and PWA</b></summary>
+
 
 ```
 npm run serve
@@ -58,6 +60,8 @@ npm install --no-save jsdom && npm run smoke
 ```
 
 </details>
+
+<details></details>
 
 ## license
 
