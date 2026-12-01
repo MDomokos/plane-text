@@ -2,9 +2,9 @@
 
 <h1 align="center">Plane Text</h1>
 
-Turns a photo into plain text so you can send it over networks that carry messages but block images. Mostly this means in-flight wifi.
+<p align="center">Turns a photo into plain text so you can send it over networks that carry messages but block images. Mostly this means in-flight wifi.</p>
 
-<img src="screenshots/main.png" width="300" alt="Plane Text main screen on a phone: the front of a 1970s Dodge pickup parked in front of a brick building, shown in the live viewfinder as a grid of characters in the Conventional style, 8,650 characters at 75 columns, with the style tabs above, the size slider below and a Zap button to capture">
+<p align="center"><img src="screenshots/main.png" width="300" alt="Plane Text main screen on a phone: the front of a 1970s Dodge pickup parked in front of a brick building, shown in the live viewfinder as a grid of characters in the Conventional style, 8,650 characters at 75 columns, with the style tabs above, the size slider below and a Clack button to capture"></p>
 
 ## The Idea
 
@@ -22,7 +22,7 @@ Point, shoot, paste into the chat. The person on the other end needs nothing but
 ## Running It
 
 Install the PWA from the github pages site:
-[mdomokos.github.io/plane-text/](mdomokos.github.io/plane-text/)
+[mdomokos.github.io/plane-text/](https://mdomokos.github.io/plane-text/)
 
 <details>
 <summary><b>Running it yourself</b></summary>
