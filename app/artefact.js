@@ -51,7 +51,7 @@ import { advanceCssFor } from '../src/constants.js';
 const SAVE_FORMATS = [
   // TXT and HTML are free: both strings are already in memory. gridToRows()
   // output is the txt, buildMessage() output is the html.
-  { ext: 'txt', label: 'TXT', blurb: 'The message itself, one row per line', type: 'text/plain' },
+  { ext: 'txt', label: 'TXT', blurb: 'Just the picture, one row per line', type: 'text/plain' },
   { ext: 'html', label: 'HTML', blurb: 'The page you would send. Opens anywhere', type: 'text/html' },
   { ext: 'png', label: 'PNG', blurb: 'A picture of the render', type: 'image/png' },
   // PDF was cut 2026-08-09. Built from text it reintroduces the font-advance
@@ -74,15 +74,44 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
     throw new Error('artefact: `current` must be a function returning { name, message, lines, geom }, not a snapshot. What is on the stage changes.');
   }
 
-  function download(blob, ext) {
+  // Inside the Android app only (MainActivity.kt). That WebView ignores
+  // <a download> and has no navigator.share, so both go through this instead.
+  const native = globalThis.PlaneTextNative;
+
+  async function download(blob, ext) {
+    const name = fileName(current().name, ext);
+    if (native) {
+      // The bridge passes strings only, so the bytes cross as base64.
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const err = native.save(name, blob.type.split(';')[0], dataUrl.slice(dataUrl.indexOf(',') + 1));
+      if (err) throw new Error(err);
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fileName(current().name, ext);
+    a.download = name;
     a.click();
     // Revoking immediately can cancel the download in some browsers. A tick
     // later is enough and there is nothing to leak in between.
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // A browser download cannot report failure. The Android save can, and the
+  // phone shows no download bar, so the line also says where the file went.
+  function saveAs(blob, ext) {
+    return download(blob, ext).then(
+      () => say?.(`Saved as ${ext.toUpperCase()}${native ? ' in Downloads' : ''}`),
+      (err) => {
+        console.error('artefact: save failed', err);
+        say?.(`Could not save the file. ${err?.message || ''}`.trim(), 'error');
+      },
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -155,8 +184,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
   function write(fmt) {
     const { message, lines } = current();
     if (fmt.ext === 'txt') {
-      download(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'txt');
-      say?.('Saved as TXT');
+      saveAs(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'txt');
       return;
     }
     if (fmt.ext === 'html') {
@@ -164,8 +192,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
       // header line is dropped: it is wire metadata, and a browser opening the
       // file would render it as a stray line above the picture.
       const html = message.slice(message.indexOf('\n') + 1);
-      download(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html');
-      say?.('Saved as HTML');
+      saveAs(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html');
       return;
     }
     // PNG. This also settles a spec question: PNG export is in spec 9's Out
@@ -182,8 +209,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
     say?.('Rendering PNG…');
     canvas.toBlob((blob) => {
       if (!blob) { say?.('That picture could not be rendered as a PNG.', 'error'); return; }
-      download(blob, 'png');
-      say?.('Saved as PNG');
+      saveAs(blob, 'png');
     }, 'image/png');
   }
 
@@ -192,6 +218,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
   // hairline.
   function save() {
     const { message, lines } = current();
+    const opener = document.activeElement;
     root.classList.add('is-dimmed');
     // The action bar is a sibling of the screen container, so the dimming rule
     // in artefact.css cannot reach it: it stayed lit and clickable behind an
@@ -274,6 +301,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
     function close() {
       if (closing) return;   // cancel then abort would remove() twice
       closing = true;
+      if (opener && opener.isConnected) opener.focus();
       root.classList.remove('is-dimmed');
       bottomBar.style.filter = '';
       bottomBar.style.pointerEvents = '';
@@ -308,6 +336,7 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
     }
     signal?.addEventListener('abort', close, { once: true });
 
+    scrim.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }, { signal });
     root.append(scrim);
     cancel.focus();
   }
@@ -315,18 +344,22 @@ export function artefact({ root, bottomBar, stage, say, current, signal } = {}) 
   async function share() {
     const { message } = current();
     try {
+      if (native) {
+        const err = native.share(message);
+        if (err) throw new Error(err);
+        return;
+      }
       if (navigator.share) {
         await navigator.share({ text: message });
         return;
       }
       await navigator.clipboard.writeText(message);
-      // Copy is the documented fallback for when the share sheet misbehaves
-      // (spec 5.2). This used to overwrite the message name element to report
-      // itself, which destroyed the name with nothing to restore it from. It
-      // goes in the status line, which exists for exactly this.
       say?.('Copied to the clipboard');
-    } catch {
-      // A cancelled share sheet throws. That is a user decision, not an error.
+    } catch (err) {
+      // Closing the share sheet is a choice, not a failure. Anything else was
+      // swallowed here, which left the main button doing nothing at all.
+      if (err && err.name === 'AbortError') return;
+      say?.('Could not share from this browser. Use SAVE instead.', 'error');
     }
   }
 

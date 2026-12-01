@@ -135,6 +135,7 @@ export function styleRow(host, ctx, { live = false, onChange = null } = {}) {
       const on = id === active;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-selected', String(on));
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }
 
@@ -152,6 +153,15 @@ export function styleRow(host, ctx, { live = false, onChange = null } = {}) {
   build();
   render();
   if (host) host.append(el);
+
+  // Fade the right edge only while more of the row lies beyond it.
+  const fade = () => el.classList.toggle('is-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  el.addEventListener('scroll', fade, { passive: true, signal: ctx.signal });
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(fade);
+    ro.observe(el);
+    ctx.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
+  }
 
   return {
     el,

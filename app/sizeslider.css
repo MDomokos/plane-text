@@ -88,9 +88,14 @@
   position: relative;
   flex: none;
   width: 100%;
-  max-width: var(--pt-art-w);
-  margin: 0 auto;
+  max-width: var(--pt-chrome-w);
+  /* The tap box is 44px with the track in the middle, so 22px of nothing sat
+   * above the track while the tick labels sat 6px off the row below. 8px of it
+   * moves from above to below; the band's height does not change. */
+  margin: calc(var(--pt-space-2) * -1) auto var(--pt-space-2);
   --pt-slider-fill: 0%;
+  /* Inset, so the thumb and the end labels are not cut by the screen edge. */
+  padding-inline: var(--pt-space-4);
 }
 .pt-slider[hidden] { display: none; }
 
@@ -223,8 +228,8 @@
  * that swallows a drag is a control that stops working near its own markings. */
 .pt-slider-ticks {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: var(--pt-space-4);
+  right: var(--pt-space-4);
   /* The visible track sits at the vertical centre of the 44px input. */
   top: calc(var(--pt-tap) / 2);
   height: 0;

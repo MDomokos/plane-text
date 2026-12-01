@@ -114,7 +114,7 @@ let live = null;
 
 export default register(defineScreen({
   id: 'capture',
-  title: 'Capture',
+  title: 'Camera',
 
   async mount(el, ctx) {
     const state = ctx.state;
@@ -370,6 +370,8 @@ export default register(defineScreen({
           takenAt: Date.now(),
           source: 'library',
         });
+        // The name is the recents key, so every new picture takes a new word.
+        advanceWord();
         ctx.navigate('compose');
       },
     });
@@ -552,10 +554,13 @@ export default register(defineScreen({
       const s = state.get();
 
       const result = stats && stats.result;
-      const chars = result ? result.stats.messageChars : s.sizeChars;
       const cols = stats && stats.cols ? stats.cols : currentCols(s);
 
-      let text = `${chars.toLocaleString()} chars · ${cols} cols`;
+      // No character count without an encode: sizeChars is the payload alone,
+      // and compose would show a different number for the same setting.
+      let text = result
+        ? `${result.stats.messageChars.toLocaleString()} chars · ${cols} cols`
+        : `${cols} cols`;
       // Only once degradation has happened. An always-on frame-rate readout
       // trains the user to ignore it. Never on a still.
       if (stats && stats.degraded) text += ` · ${stats.rungLabel}`;
@@ -574,9 +579,12 @@ export default register(defineScreen({
       readout.classList.toggle('is-warn', Boolean(result && result.warnings.length));
 
       if (!heroLabel) heroLabel = bar.hero.querySelector('.pt-hero-label');
-      if (heroLabel && word !== lastWord) {
-        heroLabel.textContent = word;
-        lastWord = word;
+      // With no camera the hero is the way to a photo, and says so.
+      const heroText = cameraError ? 'USE A PHOTO' : word;
+      if (heroLabel && heroText !== lastWord) {
+        heroLabel.textContent = heroText;
+        bar.hero.setAttribute('aria-label', cameraError ? 'Use a photo you already have' : 'Capture');
+        lastWord = heroText;
       }
     }
 
@@ -682,6 +690,7 @@ export default register(defineScreen({
     }
 
     async function commit() {
+      if (cameraError) { picker.open(); return; }
       if (!camera || !camera.live) return;
 
       // encode() on the compose side fits the aspect with a focus point and
@@ -753,12 +762,14 @@ export default register(defineScreen({
     // actionbar.js). The import sub-mode has somewhere back to, so there it is
     // a real BACK.
     //
-    // 24/76 is a floor: at 390px it puts the small slot on 48px, and above
-    // about 80/20 it drops under the tap minimum. actionbar.js throws.
+    // Two slots. An IMPORT slot sat between them for a day (2026-12-01); the
+    // gallery already has it, and the same action on two screens was one more
+    // thing on each. With no camera the hero itself opens the picker.
     const bar = actionBar(ctx.bottomBar, [
       {
-        label: 'OPEN',
-        flex: 24,
+        label: 'GALLERY',
+        aria: 'Gallery: recent pictures, import a photo, paste a message',
+        flex: 30,
         // No `dot` here. The answer is behind a permission query and arrives
         // a task later; see refreshDot() below.
         onTap: () => ctx.navigate('paste'),
@@ -767,7 +778,7 @@ export default register(defineScreen({
         label: word,
         // The label is a sound, so it is not the accessible name.
         aria: 'Capture',
-        flex: 76,
+        flex: 70,
         hero: true,
         onTap: commit,
       },

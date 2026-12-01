@@ -20,9 +20,8 @@
 /* Name --------------------------------------------------------------------- */
 
 /* The name line was .sc-view-name here until 2026-08-09. It is .app-name in
- * shell.css now, in a .app-chrome-row beside the delete control, because the
- * gallery renders the identical row and the alternative was a second copy of it
- * in paste.css. Nothing about it changed but where it is defined. */
+ * shell.css now, in a .app-chrome-row. The delete control shared that row until
+ * 2026-12-01; it is in .sc-view-recents at the foot of this file now. */
 
 /* Art ---------------------------------------------------------------------- */
 
@@ -61,15 +60,15 @@
 /* ONE LINE, ALWAYS. Added 2026-08-13, and this one could wrap before the name
  * moved anywhere.
  *
- * The warn string is `103 columns · the recipient will need to zoom`, 44
+ * The warn string was `103 columns · the recipient will need to zoom`, 44
  * characters at --pt-size-sm, about 370px of mono against a --pt-art-w of 269 on
- * a 375x667 phone. A wrap costs 21px in a fixed 176px `overflow: hidden` band
+ * a 375x667 phone. It is `… · recipient must zoom` now, which fits 320px. A wrap costs 21px in a fixed 176px `overflow: hidden` band
  * with four pixels of slack, clipping the status line below it -- and this
  * string only appears when the app is trying to warn you. */
 .sc-view-fit {
   flex: none;
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
   text-align: center;
   font-size: var(--pt-size-sm);
@@ -104,7 +103,7 @@
 .sc-view-chars {
   flex: none;
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
   text-align: center;
   font-size: var(--pt-size-xs);
@@ -170,4 +169,31 @@
  * phone. .app-name already carries the same rule, now one level down. */
 .sc-view-top-centre {
   min-width: 0;
+}
+
+/* The top row's one child sits between the two gutters (shell.css). */
+.sc-view-top-centre { grid-column: 2; }
+
+/* Recents, then the control that deletes the selected one. One row, so the
+ * bottom band is no taller than when the strip had it to itself. */
+.sc-view-recents {
+  /* The strip's own flex, moved up a level: this row takes the band's spare
+   * height and the strip stretches to it, which is what sizes the thumbnails. */
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: var(--pt-chrome-w);
+  margin: 0 auto;
+  padding-right: var(--pt-space-4);   /* the box ends on the gutter line */
+  gap: var(--pt-space-2);             /* a full strip must not touch the box */
+}
+.sc-view-recents .pt-strip { flex: 1 1 0; min-width: 0; }
+.sc-view-del {
+  flex: none;
+  display: flex;
+  align-self: center;
+  width: calc(var(--pt-tap) * 2);   /* holds TAP AGAIN; see thumbstrip.css */
+  height: var(--pt-tap);
 }

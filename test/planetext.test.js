@@ -2079,7 +2079,7 @@ test('the slider ticks admit that three of spec 5.4 four markers are off the ran
 
   const device = ticks.filter((t) => t.device);
   assert.equal(device.length, 1, 'exactly one spec 5.4 device marker is currently in range');
-  assert.equal(device[0].label, 'PHONE');
+  assert.equal(device[0].label, 'PHONE MAX');
   assert.equal(device[0].chars, charsForCols(CODEC.RAMP, 108, CAPTURE_ASPECT));
 
   // Bubble is below the floor and tablet/desktop are above the ceiling.
@@ -2649,17 +2649,19 @@ test('the clipboard dot asks the permission and never provokes a prompt', async 
   // paste did not look like a Plane Text image.
   assert.equal(await withNav('granted', real), true, 'granted, and one of ours');
   assert.equal(reads, 1);
-  // STRICTER THAN looksLikeMessage(), and this assertion is the reason the
-  // implementation does not reuse it. That predicate accepts anything that
-  // parses into a grid, because it runs AFTER a deliberate paste, where a false
-  // positive only changes which error you get. Almost any text passes it -- a
-  // shopping list is a one-row grid -- and it returns true for the string below.
+  // STRICTER THAN looksLikeMessage(), which also accepts a headerless block of
+  // art rows, because a chat client may strip the first line of a real paste.
+  //
+  // looksLikeMessage() accepted ANY text until 2026-12-01 ("a shopping list is
+  // a one-row grid"), on the theory that a false positive after a deliberate
+  // paste only changes which error you get. There was no error: the sentence
+  // was saved to recents and shown as a received picture. See the test below.
   //
   // The dot is an unprompted claim that a message is waiting. A false positive
   // sends the user to the gallery to be told the paste did not work, for
   // something they never asked to paste. So it tests the header, which
   // src/wire.js says exists to answer "is this ours" for exactly this scan.
-  assert.equal(looksLikeMessage('a shopping list'), true, 'the lenient predicate really is this lenient');
+  assert.equal(looksLikeMessage('a shopping list'), false, 'prose is not a picture');
   assert.equal(await withNav('granted', 'a shopping list'), false, 'granted, but not one of ours');
 
   // Every failure is false, never a rejection. The caller draws a dot or does
@@ -2685,4 +2687,60 @@ test('the clipboard dot asks the permission and never provokes a prompt', async 
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   assert.ok(!/function clipboardMayHavePayload/.test(capture), 'capture must import it, not define a second one');
   assert.match(capture, /visibilitychange/, 'the dot has to be re-checked when you come back from copying something');
+});
+
+// ---------------------------------------------------------------------------
+// 2026-12-01 review fixes.
+
+test('a pasted message is recognised with or without its header, and prose is not', async () => {
+  const { looksLikeMessage } = await import('../app/pipeline.js');
+  const { parseMessage } = await import('../src/wire.js');
+  const { rgba, w, h } = syntheticImage(240, 320);
+
+  for (const codec of [CODEC.RAMP, CODEC.BRAILLE]) {
+    const { message } = encode(rgba, w, h, { codec, cols: 65 });
+    assert.equal(looksLikeMessage(message), true, 'the whole message');
+    assert.equal(looksLikeMessage(message.slice(message.indexOf('\n') + 1)), true, 'header line stripped');
+    assert.equal(looksLikeMessage(parseMessage(message).lines.join('\n')), true, 'the bare rows');
+  }
+
+  // Cut off mid-message, the usual way a network fails. It still carries the
+  // header, so it is "ours", but it must decode to nothing rather than to junk.
+  const { decodeMessage } = await import('../app/pipeline.js');
+  const whole = encode(rgba, w, h, { codec: CODEC.RAMP, cols: 65 }).message;
+  assert.ok(decodeMessage(whole), 'a whole message decodes');
+  assert.equal(decodeMessage(whole.slice(0, 3000)), null, 'a truncated one is reported as incomplete');
+
+  assert.equal(looksLikeMessage(''), false);
+  assert.equal(looksLikeMessage('just some words'), false);
+  const email = ['Hi,', '', 'Here are the notes from the meeting we had on Tuesday afternoon.',
+    'Milk', 'Eggs', 'A much longer line that runs on for quite a while without stopping at all',
+    'ok', 'Thanks', 'See you soon', 'Z'].join('\n');
+  assert.equal(looksLikeMessage(email), false, 'ten ragged lines are not a block of art');
+});
+
+test('recents holds one entry per name, so a delete removes one picture', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const data = new Map();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => (data.has(k) ? data.get(k) : null),
+      setItem: (k, v) => { data.set(k, String(v)); },
+      removeItem: (k) => { data.delete(k); },
+    },
+  });
+  try {
+    const recents = await import('../app/recents.js');
+    recents.clear();
+    recents.add({ name: 'a', message: 'one' });
+    recents.add({ name: 'b', message: 'two' });
+    // compose re-adds its live entry, with a placeholder, on every mount.
+    recents.add({ name: 'a', message: '\n' });
+    assert.deepEqual(recents.list().map((e) => e.name), ['a', 'b'], 're-adding a name replaces it');
+    assert.deepEqual(recents.remove('a').map((e) => e.name), ['b']);
+    recents.clear();
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
+  }
 });

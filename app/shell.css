@@ -405,49 +405,16 @@ body[data-route="paste"] .app-screen { padding-top: var(--pt-safe-top); }
 
 /* The title row in the top band -------------------------------------------- */
 
-/* One row, in --pt-chrome-top, on the two screens that show a saved picture:
- * the message's name, and the control that deletes it.
+/* One row, in --pt-chrome-top, on the viewer: the style row, or the name of an
+ * older picture. Two equal gutters, each the gear's tap box plus 8px, so the
+ * centre is centred on the picture and matches capture's .sc-top-row.
  *
- * THREE COLUMNS, THE OUTER TWO FIXED AND EQUAL. That is the whole rule and it
- * has one job: keep the name centred on the PICTURE rather than on whatever is
- * left after the button. The button's label changes length when it arms
- * (thumbstrip.css: DELETE, 6 characters, becomes TAP AGAIN, 9), so an `auto`
- * column would shove the name sideways on the first of two taps, in the band
- * whose entire purpose is that nothing moves. The third column is empty and
- * exists to be the same width as the first.
- *
- * calc(var(--pt-tap) * 2) is .pt-del's own min-width, so the column and the
- * control it holds are the same number derived the same way. It is the measured
- * width of the longer label; the arithmetic is written out in thumbstrip.css.
- *
- * Capture has its own version of this row (.sc-top-row) with the flip on the
- * left and the gear on the right, built before this one and solving the same
- * problem with absolute positioning and symmetric padding. They are not merged
- * because capture's corner controls are one --pt-tap square each and this one's
- * is twice that: merging would mean one gutter token serving two different
- * measurements, which is how the two recents strips started. */
+ * DELETE lived in the first column until it moved to the recents row
+ * (compose.js). It read as a back button there, and its 88px left one style
+ * visible on a 375px phone. */
 .app-chrome-row {
   display: grid;
-  grid-template-columns: calc(var(--pt-tap) * 2) 1fr calc(var(--pt-tap) * 2);
-}
-
-/* THE BALLAST COLUMN IS FOR THE NAME. Added 2026-08-13.
- *
- * The third column matches the first so the centre stays centred on the PICTURE
- * rather than on what is left after the delete button. That is worth 88px when
- * the centre holds a name.
- *
- * Not when it holds the style row. A scroll box wants width, not symmetry, and
- * 88px of ballast took the row to `--pt-art-w - 176`: 93px on a 375x667 phone
- * against the 181px the same row gets on capture. One word visible.
- *
- * So in that state the column shrinks to what the gear occupies, --pt-tap plus
- * the offset it is pinned at. The row stops being centred on the art and does
- * not need to be: `justify-content: safe center` (stylerow.css) centres it when
- * it fits and falls back to flex-start when it does not, which is what capture
- * gets too. */
-.app-chrome-row.is-styling {
-  grid-template-columns: calc(var(--pt-tap) * 2) 1fr calc(var(--pt-tap) + var(--pt-space-3));
+  grid-template-columns: calc(var(--pt-tap) + var(--pt-space-2)) 1fr calc(var(--pt-tap) + var(--pt-space-2));
 }
 
 .app-chrome-row {
@@ -458,7 +425,7 @@ body[data-route="paste"] .app-screen { padding-top: var(--pt-safe-top); }
    * is the box the art is measured against and clamping it feeds the
    * measurement back into itself. */
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
 }
 
@@ -510,7 +477,7 @@ body[data-route="paste"] .app-screen { padding-top: var(--pt-safe-top); }
   min-height: var(--pt-status-h);
   margin: 0;
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin-inline: auto;
   text-align: center;
   font-size: var(--pt-size-xs);
@@ -733,14 +700,18 @@ body[data-route^="settings/"] .app-bottom:not(:empty) {
    * On capture the gear is inside .sc-top-row, which is itself art-clamped, so
    * min() picks 50% and the term collapses to the gutter alone -- no double
    * inset there. */
-  right: calc(50% - min(50%, var(--pt-art-w) / 2) + var(--pt-space-3));
+  /* The glyph ends ON the gutter line the bars and slider end on; the tap box
+   * carries on to the edge. It was centred in a box 12px in, which put its
+   * right edge 7px short of everything below it. */
+  right: calc(50% - min(50%, var(--pt-chrome-w) / 2));
   top: 50%;
   transform: translateY(-50%);
   width: var(--pt-tap);
   height: var(--pt-tap);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding: 0 var(--pt-space-4) 0 0;
   background: none;
   border: 0;
   border-radius: var(--pt-radius);
@@ -764,7 +735,7 @@ body[data-route^="settings/"] .app-bottom:not(:empty) {
 .app-gear-dot {
   position: absolute;
   top: 10px;
-  right: 6px;
+  right: 11px;   /* 1px past the glyph, as before the glyph moved */
   width: 4px;
   height: 4px;
   border-radius: 50%;

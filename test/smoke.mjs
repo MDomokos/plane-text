@@ -304,7 +304,7 @@ const recents = await import(`${ROOT}/app/recents.js`);
 
   const slots = [...bottomBar.querySelectorAll('.pt-slot')];
   ok(slots.length === 3, `paste: three action slots, got ${slots.length}`);
-  ok(slots[0].textContent.trim() === 'SHOOT', `paste: leftmost leaves the screen, got "${slots[0].textContent.trim()}"`);
+  ok(slots[0].textContent.trim() === 'CAMERA', `paste: leftmost leaves the screen, and names where it goes, got "${slots[0].textContent.trim()}"`);
   ok(slots[2].classList.contains('pt-slot-hero') && slots[2].textContent.includes('PASTE'),
      `paste: the hero is PASTE, got "${slots[2].textContent.trim()}"`);
 }
@@ -327,7 +327,7 @@ const recents = await import(`${ROOT}/app/recents.js`);
 
   await mount('paste');
   // The owner's "by default always opening the latest image".
-  ok(container.querySelector('.app-name').textContent.startsWith('newer'),
+  ok(container.querySelector('.app-name').textContent.startsWith('GALLERY · newer'),
      `gallery: opens on the most recent entry, got "${container.querySelector('.app-name').textContent}"`);
   ok(container.querySelector('.app-art').textContent.length > 100, 'gallery: the latest entry is actually painted');
   ok(!container.querySelector('.app-art').hidden, 'gallery: the picture is on the stage');
@@ -344,7 +344,7 @@ const recents = await import(`${ROOT}/app/recents.js`);
   // Picking a thumbnail swaps the stage rather than navigating.
   const thumbs = [...container.querySelectorAll('.pt-thumb')];
   thumbs[1].dispatchEvent(new window.Event('click', { bubbles: true }));
-  ok(container.querySelector('.app-name').textContent.startsWith('older'), 'gallery: a tap shows that entry in the stage');
+  ok(container.querySelector('.app-name').textContent.startsWith('GALLERY · older'), 'gallery: a tap shows that entry in the stage');
   thumbs[0].dispatchEvent(new window.Event('click', { bubbles: true }));
 
   // Delete: one labelled control acting on what is on screen. It arms first.
@@ -373,7 +373,7 @@ const recents = await import(`${ROOT}/app/recents.js`);
   ok(container.querySelectorAll('.pt-thumb').length === 2, 'gallery: the first tap removes nothing');
   del.dispatchEvent(new window.Event('click', { bubbles: true }));
   ok(container.querySelectorAll('.pt-thumb').length === 1, 'gallery: the second tap deletes');
-  ok(container.querySelector('.app-name').textContent.startsWith('older'), 'gallery: and lands on the neighbour');
+  ok(container.querySelector('.app-name').textContent.startsWith('GALLERY · older'), 'gallery: and lands on the neighbour');
 
   // Emptying the list bounces to the empty state rather than navigating: this
   // screen is where the viewer goes when ITS list empties, so there is nowhere
@@ -434,14 +434,14 @@ const recents = await import(`${ROOT}/app/recents.js`);
   // The strip is the second-to-last row of the band, above the status line. If
   // it lands anywhere else it is not where paste puts it either.
   const band = [...container.querySelector('.app-chrome-bot').children].map((e) => e.className.split(' ')[0]);
-  ok(band[band.length - 2] === 'pt-strip' && band[band.length - 1] === 'app-status',
+  ok(band[band.length - 2] === 'sc-view-recents' && band[band.length - 1] === 'app-status',
      `compose: band tail is ${band.join(' / ')}`);
   // And the whole row order, not just the tail. This band is 172 of the 176px
   // in --pt-chrome-bot (thumbstrip.css counts it out), so its contents are the
   // reason the picture is the size it is on every screen in the app. The slider
   // became a component mount rather than an inline build on 2026-08-09, and the
   // one thing that had to survive that is which row it is.
-  ok(band.join('/') === 'sc-view-fit/sc-view-chars/pt-slider/pt-strip/app-status',
+  ok(band.join('/') === 'sc-view-fit/sc-view-chars/pt-slider/sc-view-recents/app-status',
      `compose: band rows are ${band.join(' / ')}`);
   ok(bottomBar.querySelectorAll('.pt-slot').length === 3, 'compose: three action slots');
 
@@ -464,14 +464,16 @@ const recents = await import(`${ROOT}/app/recents.js`);
   // 176 and cannot hold a --pt-tap row without shrinking every picture in the
   // app.
   const del = container.querySelector('.pt-del');
-  ok(container.querySelector('.app-chrome-top').contains(del), 'compose: delete is in the top band, not in the full bottom one');
+  ok(container.querySelector('.sc-view-recents').contains(del), 'compose: delete sits in the recents row, beside what it deletes');
+  let wentBack = false;
+  window.history.back = () => { wentBack = true; };
   const before = container.querySelectorAll('.pt-thumb').length;
   del.dispatchEvent(new window.Event('click', { bubbles: true }));
   ok(del.dataset.armed === '1' && del.textContent === 'TAP AGAIN', 'compose: the first tap arms rather than deletes');
   ok(container.querySelectorAll('.pt-thumb').length === before, 'compose: the first tap removes nothing');
   del.dispatchEvent(new window.Event('click', { bubbles: true }));
   ok(container.querySelector('.pt-strip-empty'), 'compose: the second tap deletes, and the strip shows its empty state');
-  ok(ctx.navigated === 'paste', 'compose: emptying the strip leaves for open');
+  ok(wentBack, 'compose: emptying the strip goes back where you came from');
   if (screen.unmount) screen.unmount();
 }
 
@@ -564,7 +566,7 @@ const recents = await import(`${ROOT}/app/recents.js`);
   await mount('settings');
   ok(container.querySelector('.sc-set'), 'settings: root exists');
   ok([...container.querySelectorAll('.sc-set-head')].map(e=>e.textContent).includes('OFFLINE'), 'settings: offline section');
-  ok(container.querySelector('.sc-set-link'), 'settings: links onward to charsets / size test');
+  ok(!container.querySelector('.sc-set-link'), 'settings: no links to the two screens that are still stubs');
   ok(bottomBar.children.length === 0, 'settings: no action bar, the header back is enough');
 }
 

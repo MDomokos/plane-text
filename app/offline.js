@@ -173,6 +173,15 @@ export function startOffline({ store, slot }) {
     return;
   }
 
+  // Inside the Android app (Tauri serves the bundle at tauri.localhost) every
+  // file ships in the APK, and the WebView cannot fetch sw.js, so registration
+  // would fail and the readout would say "no offline" for an app that is
+  // nothing but offline. Not verified on a device yet.
+  if (globalThis.location?.hostname === 'tauri.localhost') {
+    patch({ state: 'ready', ready: true, checkedAt: Date.now() });
+    return;
+  }
+
   patch({ state: 'caching', ready: false, checkedAt: Date.now() });
 
   const run = async () => {

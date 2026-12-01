@@ -175,6 +175,7 @@ async function withTransition(update) {
     return;
   }
   const t = document.startViewTransition(update);
+  t.ready.catch(() => {}); // rejects on a skip, which is the bail below working
   const bail = setTimeout(() => t.skipTransition(), 250);
   // .finished rejects if the transition is skipped or superseded, and neither
   // is an error: the DOM change has happened either way, and .updateCallbackDone

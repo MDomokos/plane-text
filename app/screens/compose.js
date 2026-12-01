@@ -173,36 +173,18 @@ export default register(defineScreen({
 
     // --- top band --------------------------------------------------------
     //
-    // One row: the delete control, then the name. Both from the shell, because
-    // the gallery draws the identical row (shell.css .app-chrome-row).
+    // One row: the style row, or the name of an older picture.
     //
-    // WHY DELETE IS UP HERE. Added 2026-08-09, when the per-thumbnail corner `×`
-    // was replaced by one labelled button. It had to be somewhere on both this
-    // screen and the gallery, at --pt-tap, and not on top of the picture. That
-    // leaves the two chrome bands, and the bottom one cannot have it: the budget
-    // in tokens.css is 172 of 176 used here, so a 44px row would overflow
-    // --pt-chrome-bot and start shrinking the picture on every screen at once.
-    // The top band is 44px sized by capture's style row, and this screen puts an
-    // 18px name line in it, so a --pt-tap control fits the band exactly with
-    // nothing to move.
-    //
-    // LEFT, not right. actionbar.js's reasoning, applied outside the action bar:
-    // for a right thumb the right edge is the easiest reach and the left the
-    // hardest, so the control you least want to hit by accident takes the hard
-    // side. The right corner of the top band is also where capture puts the
-    // gear, and a destructive control under the pixel someone reaches for out of
-    // habit is the double-tap hazard that file already warns about.
+    // DELETE is not up here. It sits at the end of the recents row, beside the
+    // thumbnails it acts on, so this row is the style row and nothing else.
     const top = document.createElement('div');
     top.className = 'app-chrome-top';
 
     const topRow = document.createElement('div');
     topRow.className = 'app-chrome-row';
 
-    // Appended before the name so the grid columns land in DOM order. The
-    // button itself is built into this by thumbStrip(); the slot keeps its
-    // width whether or not there is one.
     const delSlot = document.createElement('div');
-    delSlot.className = 'app-chrome-slot';
+    delSlot.className = 'sc-view-del';
 
     // Name line. Provenance is the only thing distinguishing three otherwise
     // identical screens, so it is stated rather than implied.
@@ -244,7 +226,7 @@ export default register(defineScreen({
     });
     centre.append(label);
 
-    topRow.append(delSlot, centre);
+    topRow.append(centre);
     top.append(topRow);
 
     // Settings door. See app/gear.js.
@@ -325,12 +307,16 @@ export default register(defineScreen({
     // live slot a few lines down, and once more at the end of mount once that
     // slot holds the real encode. Both happen in this task, so the first
     // render's thumbnail paints are cancelled before a frame ever runs them.
-    const strip = thumbStrip(bottom, {
+    const recentsRow = document.createElement('div');
+    recentsRow.className = 'sc-view-recents';
+    bottom.append(recentsRow);
+    const strip = thumbStrip(recentsRow, {
       state: () => ctx.state.get(),
       selected: liveName,
       pickVerb: 'Show',
       say,
       deleteHost: delSlot,
+      deleteFill: true,
       onPick: (_entry, i) => show(i),
       onDelete: (entry, { index }) => {
         say(`Deleted ${entry.name.split(' ')[0]}`);
@@ -354,11 +340,12 @@ export default register(defineScreen({
         // from -- without changing the picture. One control that only ever acts
         // on the current entry makes that unreachable, and show() below sets
         // `at` itself.
-        if (!left.length) { clearSubject(); ctx.navigate('paste'); return; }
+        if (!left.length) { clearSubject(); window.history.back(); return; }
         show(Math.min(index, left.length - 1));
       },
       signal: ctx.signal,
     });
+    recentsRow.append(delSlot);
     bottom.append(status);
     root.append(top, stage, bottom);
 
@@ -481,7 +468,6 @@ export default register(defineScreen({
       // And the row's third column shrinks with it. It is ballast that keeps a
       // NAME centred on the picture; a scrolling style row wants the width
       // instead. See .app-chrome-row.is-styling in shell.css.
-      topRow.classList.toggle('is-styling', liveSubject);
 
       // Absent, not disabled, for a received message: it is already encoded and
       // there is nothing left to choose. setHidden() puts the attribute on the
@@ -495,11 +481,13 @@ export default register(defineScreen({
 
       if (sliderOn) {
         const cols = currentCols(s);
-        const warned = encoded && encoded.warnings.length > 0;
+        // The legibility cap itself, not "any encoder warning": a flat, low-
+        // contrast photo raises a tone warning, and that said "must zoom" too.
+        const warned = cols > currentStyle(s).legibleCols;
         // "fits a phone" is the claim the user is making with the slider, so it
         // is a sentence rather than a number.
         fit.textContent = warned
-          ? `${cols} columns · the recipient will need to zoom`
+          ? `${cols} columns · recipient must zoom`
           : `${cols} columns · fits a phone`;
         fit.classList.toggle('is-warn', Boolean(warned));
         // THE NAME IS HERE WHEN THE STYLE ROW HAS THE TOP BAND. This read just
@@ -538,9 +526,9 @@ export default register(defineScreen({
     // with a slightly wrong line-height.
     function announceWarnings() {
       if (!viewWarnings.length) { say('', '', { sticky: true }); return; }
-      const first = viewWarnings[0];
-      const more = viewWarnings.length - 1;
-      say(more > 0 ? `${first} (+${more} more)` : first, 'warn', { sticky: true });
+      // One plain sentence. The parser's own wording ("no header line;
+      // everything not inferable...") is for a log, not for this line.
+      say('Part of this message is missing.', 'warn', { sticky: true });
     }
 
     // Put entry `i` on the stage. The live subject restores the photo and the
@@ -687,13 +675,15 @@ export default register(defineScreen({
       signal: ctx.signal,
     });
 
-    // Action bar. Leftmost is BACK, and it goes where you came from: capture
-    // for one of yours, open for one of theirs.
+    // Action bar. Leftmost is BACK, and it goes where you came from, which is
+    // the previous history entry: the camera, or Open if the photo was picked
+    // there. It pushed a new entry until 2026-12-01, so ALBUM on Open came
+    // "back" to the camera and the hardware back button ping-ponged.
     actionBar(ctx.bottomBar, [
       {
         label: 'BACK',
         flex: 22,
-        onTap: () => { clearSubject(); ctx.navigate(mine ? 'capture' : 'paste'); },
+        onTap: () => { clearSubject(); window.history.back(); },
       },
       { label: 'SAVE', flex: 28, onTap: acts.save },
       {

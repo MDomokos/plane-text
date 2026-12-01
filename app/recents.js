@@ -93,10 +93,11 @@ export function add(entry) {
   if (!entry || typeof entry.message !== 'string' || !entry.message) return list();
   const next = [
     { name: entry.name, message: entry.message, source: entry.source || 'received', at: entry.at || Date.now() },
-    // De-duplicate by message, not by name. Pasting the same message twice is
-    // the commonest route to two identical entries, and it should move the
-    // existing one to the front rather than add a second.
-    ...read().filter((e) => e.message !== entry.message),
+    // De-duplicate by message: pasting the same message twice should move the
+    // existing entry to the front rather than add a second. And by name, which
+    // is the key update() and remove() use: compose re-adds its live entry on
+    // every mount, so coming back from settings used to leave two.
+    ...read().filter((e) => e.message !== entry.message && e.name !== entry.name),
   ].slice(0, MAX);
   write(next);
   return next;

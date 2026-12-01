@@ -114,7 +114,7 @@
 // they already agree, because writing `input.value` mid-drag on some engines
 // interrupts the drag.
 
-import { sizeRange, charsForCols, colsForChars } from '../src/sizing.js';
+import { sizeRange, charsForCols } from '../src/sizing.js';
 import { CODEC, CAPTURE_ASPECT } from '../src/constants.js';
 import { currentCols } from './state.js';
 
@@ -130,7 +130,7 @@ import { currentCols } from './state.js';
 // widening the range, or rewriting the spec, fails loudly here.
 export const DEVICE_MARKERS = [
   { cols: 40, label: 'BUBBLE' },
-  { cols: 108, label: 'PHONE' },
+  { cols: 108, label: 'PHONE MAX' },
   { cols: 222, label: 'TABLET' },
   { cols: 355, label: 'DESKTOP' },
 ];
@@ -147,8 +147,10 @@ export function sliderTicks(range) {
   }
   // The endpoints, labelled with the column counts they actually are. Without
   // these the track has one mark on it and reads as decoration.
-  ticks.unshift({ chars: range.minChars, label: `${colsForChars(CODEC.RAMP, range.minChars, CAPTURE_ASPECT)}`, device: false });
-  ticks.push({ chars: range.maxChars, label: `${colsForChars(CODEC.RAMP, range.maxChars, CAPTURE_ASPECT)}`, device: false });
+  // Words, not column counts: 65 and 130 were the ramp codec's numbers, and
+  // halftone runs 92 to 184 on the same track. The readout has the real count.
+  ticks.unshift({ chars: range.minChars, label: 'SMALL', device: false });
+  ticks.push({ chars: range.maxChars, label: 'LARGE', device: false });
   return ticks;
 }
 

@@ -95,6 +95,9 @@ export function encodePhoto(state, photo, { title }) {
 export function decodeMessage(text) {
   const parsed = parseMessage(String(text || ''));
   if (!parsed.grid || !parsed.lines.length) return null;
+  // A message cut off before its closing tag parses with the HTML head as one
+  // enormous "row". The header knows the real width, so that is not a picture.
+  if (parsed.header?.cols && parsed.grid.cols > parsed.header.cols * 2) return null;
   return {
     ...parsed,
     // Re-serialising the grid rather than reusing parsed.lines round-trips
@@ -109,7 +112,13 @@ export function decodeMessage(text) {
 // "that doesn't look like a Plane Text image".
 export function looksLikeMessage(text) {
   const parsed = parseMessage(String(text || ''));
-  return Boolean(parsed.magic || (parsed.grid && parsed.lines.length));
+  if (parsed.magic) return true;
+  // Headerless is allowed, because chat clients strip first lines. But then the
+  // rows have to look like art: a block, not prose. Any text at all used to
+  // pass, so a pasted sentence was saved and shown as a received picture.
+  const { grid, lines } = parsed;
+  return Boolean(grid && grid.rows >= 8 && grid.cols >= 32
+    && lines.every((l) => [...l].length >= grid.cols * 0.9));
 }
 
 // Is one of our messages sitting on the clipboard right now?

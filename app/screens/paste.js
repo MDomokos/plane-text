@@ -78,12 +78,12 @@ import { register } from '../router.js';
 import { currentStyle } from '../state.js';
 import { actionBar } from '../actionbar.js';
 import { paintArt, autoFit, publishArtWidth, stageArtWidth, stillBox } from '../art.js';
-import { messageName, currentWord } from '../words.js';
+import { messageName, currentWord, advanceWord } from '../words.js';
+import { photoPicker } from '../photopicker.js';
 import * as recents from '../recents.js';
 import { thumbStrip } from '../thumbstrip.js';
 import { settingsGear } from '../gear.js';
 import { artefact } from '../artefact.js';
-import { photoPicker } from '../photopicker.js';
 import { decodeMessage, looksLikeMessage, setSubject, takeSharedText } from '../pipeline.js';
 import { flash } from '../motion.js';
 
@@ -105,7 +105,7 @@ const EXPLAINER = 'A Plane Text message arrives as a wall of characters. Paste i
 
 export default register(defineScreen({
   id: 'paste',
-  title: 'Open',
+  title: 'Gallery',
 
   mount(el, ctx) {
     const state = ctx.state;
@@ -211,7 +211,7 @@ export default register(defineScreen({
     field.className = 'sc-field';
     field.hidden = true;
     field.setAttribute('aria-label', 'Paste a Plane Text message');
-    field.placeholder = 'Paste the message here';
+    field.placeholder = 'Paste the message here, then tap OPEN';
 
     stage.append(pre, empty, field);
 
@@ -416,10 +416,14 @@ export default register(defineScreen({
     // Exactly one of the three is visible. Passing the mode rather than
     // toggling one element at each call site is what stops a state where the
     // picture and the paste target are both on screen.
+    let heroLabel = null; // set once the action bar exists
     function setMode(mode) {
       pre.hidden = mode !== 'picture';
       empty.hidden = mode !== 'empty';
       field.hidden = mode !== 'field';
+      // With the field up, the hero opens what is in it. Before this the field
+      // could only be submitted by a paste event, so typed text was stuck.
+      if (heroLabel) heroLabel.textContent = mode === 'field' ? 'OPEN' : 'PASTE';
     }
 
     // Put entry `i` on the stage.
@@ -451,7 +455,9 @@ export default register(defineScreen({
       setMode('picture');
       setActs(true);
       pre.setAttribute('aria-label', `Photo as text: ${entry.name}`);
-      label.textContent = `${entry.name} · ${entry.source || 'received'}`;
+      // Where you are, then what you are looking at. The timestamp is in the
+      // saved file's name; here it only made the line too long to read.
+      label.textContent = `GALLERY · ${entry.name.split(' ')[0]} · ${entry.source || 'received'}`;
       ctx.setTitle(entry.name);
       // The one place the strip is asked to scroll: the picture just changed, so
       // the thumbnail that says which one it is has to be in sight.
@@ -471,8 +477,8 @@ export default register(defineScreen({
       setActs(false);
       // The screen's own name, since these routes have no header (shell.css).
       // Not a message name, because there is no message.
-      label.textContent = 'OPEN';
-      ctx.setTitle('Open');
+      label.textContent = 'GALLERY';
+      ctx.setTitle('Gallery');
       strip.select(null);
     }
 
@@ -486,9 +492,9 @@ export default register(defineScreen({
     }
 
     // A message that has just arrived, by clipboard, by paste event or by share
-    // target. It goes to the viewer, not onto this stage: it is new, and the
-    // things you do with a message someone just sent you -- save it, share it
-    // on, read the decode warnings -- are all there.
+    // target. It is shown here, on the screen that already has SHARE, SAVE and
+    // DELETE for it. It used to hop to `compose`, whose BACK came straight back
+    // to this same picture: two viewers for one thing.
     function openMessage(text, name) {
       setProblem('');
       if (!looksLikeMessage(text)) {
@@ -506,9 +512,14 @@ export default register(defineScreen({
       // the name element in the top band now, and one of the two would have had
       // to be the shadowed one.
       const entryName = name || messageName(currentWord());
+      // The name is the recents key, so every new picture takes a new word.
+      advanceWord();
       recents.add({ name: entryName, message: text, source: 'received' });
-      setSubject({ kind: 'theirs', message: text, name: entryName, decoded });
-      ctx.navigate('compose');
+      field.value = '';
+      strip.render({ selected: entryName });
+      show(0);
+      const partial = decoded.warnings && decoded.warnings.length;
+      say(partial ? 'Part of this message is missing.' : '', partial ? 'warn' : '');
     }
 
     async function fromClipboard() {
@@ -519,6 +530,7 @@ export default register(defineScreen({
       // It takes the stage, which means it covers whatever picture was there.
       // That is the right trade -- the keyboard is about to cover half the
       // screen anyway -- and a tap on any thumbnail puts the picture back.
+      if (!field.hidden && field.value.trim()) { openMessage(field.value); return; }
       try {
         if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('unsupported');
         const text = await navigator.clipboard.readText();
@@ -530,6 +542,7 @@ export default register(defineScreen({
         // the user can see. A tap on any thumbnail puts both back.
         setActs(false);
         field.focus();
+        say('Clipboard blocked. Paste in the box, tap OPEN.');
       }
     }
 
@@ -569,6 +582,7 @@ export default register(defineScreen({
           takenAt: Date.now(),
           source: 'library',
         });
+        advanceWord();
         // Straight to the viewer, where a captured photo lands too. Changed
         // 2026-08-13.
         //
@@ -632,22 +646,26 @@ export default register(defineScreen({
     //
     // At 390px that is 100 / 100 / 134 across a 342px usable width, all clear of
     // the 44px floor actionbar.js throws under.
-    actionBar(ctx.bottomBar, [
-      { label: 'SHOOT', flex: 30, onTap: () => ctx.navigate('capture') },
+    const bar = actionBar(ctx.bottomBar, [
+      // CAMERA, not SHOOT, and IMPORT, not ALBUM: the first now names the
+      // screen it goes to, and "album" beside a screen called GALLERY read as
+      // the same place.
+      { label: 'CAMERA', flex: 30, onTap: () => ctx.navigate('capture') },
       {
-        label: 'ALBUM',
+        label: 'IMPORT',
         aria: 'Use a photo you already have',
         flex: 30,
         onTap: () => picker.open(),
       },
       {
         label: 'PASTE',
-        aria: 'Paste from clipboard',
+        aria: 'Paste or open a message',
         flex: 40,
         hero: true,
         onTap: fromClipboard,
       },
     ], { signal: ctx.signal });
+    heroLabel = bar.hero.querySelector('.pt-hero-label');
 
     // --- open on the latest ----------------------------------------------
     //

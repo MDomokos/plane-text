@@ -62,6 +62,13 @@
   touch-action: pan-x;
   overscroll-behavior-x: contain;
 }
+/* The row scrolls on a narrow phone, and a hard cut ("HAL") did not say so.
+ * Only while there is more to the right: a fade over a row that fits would dim
+ * its last word for nothing. stylerow.js sets the class. */
+.pt-styles.is-more {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--pt-space-5)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--pt-space-5)), transparent);
+}
 .pt-styles::-webkit-scrollbar { display: none; }
 
 /* The word. 12px type, and a 44px target.

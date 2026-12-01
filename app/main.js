@@ -75,11 +75,23 @@ startOffline({ store, slot: headerSlot });
 //
 // After the router starts, because blocking first paint on a cache read would
 // cost every launch for a case that only happens on Android.
-takeInbox().then((text) => {
+function arrive(text) {
   if (!text) return;
   setSharedText(text);
   // Not straight to `compose`: the decode can fail, and paste is the screen
   // that knows how to say so (spec 8).
   if (!window.location.hash.includes('paste')) navigate('paste', null, { replace: true });
   else window.dispatchEvent(new HashChangeEvent('hashchange'));
-});
+}
+takeInbox().then(arrive);
+
+// The same arrival inside the Android app, where the WebView ignores the
+// manifest's share target. MainActivity.kt holds the text; it is pulled once
+// now (the app was opened by the share) and again whenever a share lands on
+// the running app.
+const native = globalThis.PlaneTextNative;
+if (native) {
+  const pull = () => arrive(native.takeShared());
+  window.addEventListener('pt-shared', pull);
+  pull();
+}

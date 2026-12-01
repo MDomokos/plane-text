@@ -201,25 +201,9 @@ export default register(defineScreen({
     invBlurb.textContent = 'Light characters on black, the way the app renders. Turning this off inverts the message for a light chat theme.';
     invBox.append(invBlurb);
 
-    // --- destinations ----------------------------------------------------
-    const goBox = section(root, 'MORE');
-    for (const [path, label, blurb] of [
-      ['settings/charsets', 'CHARACTER SETS', 'Add or edit a ramp'],
-      ['settings/size-test', 'SIZE TEST', 'Find out what your network actually passes'],
-    ]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'sc-set-link';
-      const l = document.createElement('span');
-      l.className = 'sc-set-label';
-      l.textContent = label;
-      const d = document.createElement('span');
-      d.className = 'sc-set-blurb';
-      d.textContent = blurb;
-      b.append(l, d);
-      b.addEventListener('click', () => ctx.navigate(path), { signal: ctx.signal });
-      goBox.append(b);
-    }
+    // No links to settings/charsets or settings/size-test: both routes are still
+    // stubs, and a row that opens a blank page is a dead end. Add the rows back
+    // with the screens.
 
     // --- recents ---------------------------------------------------------
     // clear() existed and was surfaced nowhere. With per-entry delete on the

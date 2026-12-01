@@ -36,7 +36,7 @@
  * edge reads as a floating card and there is no elevation in this app. Its
  * contents clamp to the art like everything else. */
 .sc-sheet-head,
-.sc-sheet-row { max-width: var(--pt-art-w); margin-inline: auto; }
+.sc-sheet-row { max-width: var(--pt-chrome-w); margin-inline: auto; }
 
 .sc-sheet {
   position: absolute;
@@ -116,7 +116,7 @@
 .sc-sheet-cancel {
   display: block;
   width: calc(100% - var(--pt-space-4) * 2);
-  max-width: calc(var(--pt-art-w) - var(--pt-space-4) * 2);
+  max-width: calc(var(--pt-chrome-w) - var(--pt-space-4) * 2);
   min-height: var(--pt-tap);
   margin: var(--pt-space-4) auto 0;
   background: none;

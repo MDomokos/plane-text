@@ -23,7 +23,7 @@
 
   /* Clamp to the picture, not the window. See --pt-art-w in tokens.css. */
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
 }
 
@@ -121,3 +121,16 @@
  * three selectors that existed the day it was written, so every rule added to
  * this file afterwards was silently outside it. .pt-slot-hero's background was
  * already outside it. */
+
+/* THE LEFTMOST SLOT IS NAVIGATION, AND LOOKS LIKE IT. 2026-12-01.
+ *
+ * It always was the one that leaves the screen (see the top of actionbar.js):
+ * GALLERY on the camera, CAMERA on the gallery, BACK on the viewer. But it was
+ * drawn as the same box as SAVE beside it, so nothing said which button goes
+ * somewhere and which one does something. No box, and the word starts on the
+ * page gutter: boxes act, the bare word at bottom left moves. */
+.pt-actionbar > .pt-slot:first-child:not(.pt-slot-hero) {
+  box-shadow: none;
+  justify-content: flex-start;
+  padding-left: 0;
+}

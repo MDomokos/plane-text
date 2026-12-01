@@ -53,13 +53,17 @@
    * over the last style word. The glyph's ink cleared that by under a pixel on
    * the stack this is pinned to, and not at all on a fallback with a wider
    * advance. Same measurement as above, taken against the button's box rather
-   * than its width. */
-  padding: 0 calc(var(--pt-tap) + var(--pt-space-3));
+   * than its width.
+   *
+   * 2026-12-01: both corner boxes now run to the screen edge with the glyph on
+   * the 16px gutter line (shell.css .app-gear), so the box is --pt-tap wide
+   * from the edge and the gutter is that plus 8px of air. */
+  padding: 0 calc(var(--pt-tap) + var(--pt-space-2));
 
   /* Clamped to the art. The stage below is not: it is the box the art is
    * measured against, and clamping it would feed back into the fit. */
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
 }
 
@@ -78,14 +82,16 @@
  * That mode is gone as of 2026-08-13; see capture.js. */
 .sc-flip {
   position: absolute;
-  left: var(--pt-space-3);
+  left: 0;
+  padding: 0 0 0 var(--pt-space-4);   /* glyph starts on the gutter line */
+  white-space: nowrap;                /* four glyphs are 1px wider than what is left */
   top: 50%;
   transform: translateY(-50%);
   width: var(--pt-tap);
   height: var(--pt-tap);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: none;
   border: 0;
   border-radius: var(--pt-radius);
@@ -358,7 +364,7 @@
 .sc-readout {
   flex: none;
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin: 0 auto;
   padding-top: var(--pt-space-2);
   text-align: center;

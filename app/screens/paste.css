@@ -177,8 +177,9 @@
   flex-direction: column;
   justify-content: center;
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin-inline: auto;
+  margin-bottom: var(--pt-space-1);   /* with the band's 4px gap: 8, the button gap */
   padding-inline: var(--pt-space-4);
 }
 
@@ -248,7 +249,7 @@
  * it existed to balance. See paste.js. */
 .sc-open .app-name {
   width: 100%;
-  max-width: var(--pt-art-w);
+  max-width: var(--pt-chrome-w);
   margin-inline: auto;
   /* A --pt-tap gutter each side, not --pt-space-4. Widened 2026-08-13, when the
    * settings gear arrived in this band (app/gear.js).
@@ -262,7 +263,7 @@
    * --pt-tap for the control plus --pt-space-3 for the offset it is pinned at:
    * a bare --pt-tap leaves 12px of the button's box over the text. capture's row
    * shipped with a style word disappearing under the same glyph. */
-  padding-inline: calc(var(--pt-tap) + var(--pt-space-3));
+  padding-inline: calc(var(--pt-tap) + var(--pt-space-2));
 }
 
 /* Errors ------------------------------------------------------------------- */
@@ -282,3 +283,20 @@
   line-height: var(--pt-line-body);
 }
 .sc-problem[hidden] { display: none; }
+
+/* THE PICTURE'S VERBS ARE WORDS. 2026-12-01.
+ *
+ * SHARE / SAVE / DELETE were three boxes directly above the action bar's three
+ * boxes: six outlined rectangles and a row of framed thumbnails in 230px. The
+ * row keeps its 44px targets and loses the outlines. First word starts on the
+ * left gutter, last ends on the right one, the middle is centred. */
+.sc-act-btn,
+.sc-act-btn:hover,
+.sc-actions .pt-del.is-fill,
+.sc-actions .pt-del.is-fill[data-armed="1"] { box-shadow: none; }
+/* padding: 0, or the UA's 6px makes the two buttons wider than DELETE's slot
+ * and SAVE sits 6px right of centre. */
+.sc-act-btn { padding: 0; }
+.sc-actions > .sc-act-btn:first-child { justify-content: flex-start; }
+.sc-actions .pt-del.is-fill { justify-content: flex-end; padding-right: 0; }
+.sc-actions .pt-del[data-armed="1"]::after { left: auto; right: 0; width: 9ch; }
