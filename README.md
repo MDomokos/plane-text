@@ -1,5 +1,6 @@
-# Plane Text
-![Plane Text logo: a square grid of pixels in the shape of a camera](app/icon-192.png "Plane Text Logo")
+<p align="center"><img src="app/icon-192.png" width="96" alt="Plane Text logo: a square grid of pixels in the shape of a camera" title="Plane Text Logo"></p>
+
+<h1 align="center">Plane Text</h1>
 
 Turns a photo into plain text so you can send it over networks that carry messages but block images. Mostly this means in-flight wifi.
 
