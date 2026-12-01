@@ -8,7 +8,7 @@
 // It changes when any of them changes and only then, so it is safe as both the
 // cache name and the version string the offline readout reports.
 
-export const PRECACHE_VERSION = 'pt-357f04ad02af';
+export const PRECACHE_VERSION = 'pt-460d3891d3b5';
 
 export const PRECACHE = [
   'app/actionbar.css',

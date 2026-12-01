@@ -16,7 +16,7 @@
 
 /* eslint-env serviceworker */
 
-// @build pt-357f04ad02af
+// @build pt-460d3891d3b5
 
 importScripts('app/precache-manifest.classic.js');
 

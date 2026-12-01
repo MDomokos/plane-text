@@ -9,6 +9,7 @@
     "serve": "python3 -m http.server 8080 --directory ..",
     "precache": "node tools/build-precache.js",
     "icons": "node tools/make-icons.js",
+    "icons:native": "tauri icon tools/tauri-icons.json",
     "encode": "node tools/encode-cli.js",
     "testd": "node tools/make-test-d.js",
     "smoke": "node test/smoke.mjs"
