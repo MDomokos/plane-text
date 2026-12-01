@@ -1,6 +1,6 @@
 {
   "name": "plane-text",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "Send photographs as plain text, for networks that pass text but block images.",
