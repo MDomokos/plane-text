@@ -6,12 +6,12 @@ Turns a photo into plain text so you can send it over networks that carry messag
 
 <img src="screenshots/main.png" width="300" alt="Plane Text main screen on a phone: the front of a 1970s Dodge pickup parked in front of a brick building, shown in the live viewfinder as a grid of characters in the Conventional style, 8,650 characters at 75 columns, with the style tabs above, the size slider below and a Zap button to capture">
 
-## the idea
+## The Idea
 
 The photo becomes a grid of characters, either a calibrated ASCII ramp or braille dots, that fits in a single message and stays readable on a phone without zooming.
 Point, shoot, paste into the chat. The person on the other end needs nothing but a phone that shows text.
 
-## principles
+## Principles
 
 1. One message. The whole picture fits in a single text message.
 2. Readable without zooming. The slider runs from 65 columns and about 5,700 characters up to 130 columns and about 22,700, and opens in the middle at 98 columns. The bottom of the range is too coarse to judge a picture at, which is why it is not the default.
@@ -19,10 +19,13 @@ Point, shoot, paste into the chat. The person on the other end needs nothing but
 4. Honest status. Settings reports whether the app is cached and whether it is current, as a build version, because those are different states and a tick cannot tell them apart.
 5. Simple tech. No framework, no runtime dependencies.
 
-## running it
+## Running It
+
+Install the PWA from the github pages site:
+[mdomokos.github.io/plane-text/](mdomokos.github.io/plane-text/)
 
 <details>
-<summary><b>Static site and PWA</b></summary>
+<summary><b>Running it yourself</b></summary>
 
 
 ```
@@ -46,6 +49,7 @@ An Android build wraps the same app with Tauri; see [docs/android.md](docs/andro
 <details>
 <summary>tests</summary>
 
+
 ```
 npm test
 ```
@@ -60,8 +64,9 @@ npm install --no-save jsdom && npm run smoke
 ```
 
 </details>
+</details>
 
-<details></details>
+
 
 ## license
 
