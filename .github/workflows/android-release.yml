@@ -1,0 +1,117 @@
+# Build the signed Android APK and AAB and attach them to a GitHub Release.
+#
+# A pushed tag vX.Y.Z must match package.json's version; the release goes on
+# that tag. A manual run makes (or updates) a DRAFT release v<package.json
+# version> at the current commit, so nothing is published until you say so.
+#
+# versionCode is derived by the Tauri CLI from the version:
+#   major * 1000000 + minor * 1000 + patch   (0.1.0 -> 1000)
+#
+# Secrets (see docs/android.md): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+
+name: Android release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the release and upload its assets
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 29.0.14206865
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Version and tag
+        id: version
+        run: |
+          set -eu
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            [ "${GITHUB_REF_NAME}" = "v${VERSION}" ] || { echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION}"; exit 1; }
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Rust targets and NDK
+        run: |
+          set -eu
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Write signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eu
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "$(printenv "$v")" ] || { echo "Secret for $v is not set"; exit 1; }
+          done
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nkeyAlias=%s\npassword=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" \
+            > src-tauri/gen/android/keystore.properties
+
+      - name: Build signed APK and AAB
+        run: npm run android:release
+
+      - name: Collect and verify
+        id: out
+        run: |
+          set -euo pipefail
+          OUT=src-tauri/gen/android/app/build/outputs
+          V=${{ steps.version.outputs.version }}
+          mkdir -p release
+          cp "$OUT/apk/universal/release/app-universal-release.apk" "release/plane-text-${V}.apk"
+          cp "$OUT/bundle/universalRelease/app-universal-release.aab" "release/plane-text-${V}.aab"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "release/plane-text-${V}.apk" | grep -v '^Signer #1 public key'
+          (cd release && sha256sum * > SHA256SUMS)
+          cat release/SHA256SUMS
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" src-tauri/gen/android/keystore.properties
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -eu
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber --repo "$GITHUB_REPOSITORY"
+          elif [ "${GITHUB_REF_TYPE}" = tag ]; then
+            gh release create "$TAG" release/* --verify-tag --title "Plane Text $TAG" --generate-notes --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" release/* --draft --target "$GITHUB_SHA" --title "Plane Text $TAG" --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi

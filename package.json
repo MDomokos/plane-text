@@ -12,6 +12,13 @@
     "icons:native": "tauri icon tools/tauri-icons.json",
     "encode": "node tools/encode-cli.js",
     "testd": "node tools/make-test-d.js",
-    "smoke": "node test/smoke.mjs"
+    "smoke": "node test/smoke.mjs",
+    "tauri": "tauri",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build --debug --apk --target aarch64",
+    "android:release": "tauri android build --apk --aab"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6"
   }
 }

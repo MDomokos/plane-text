@@ -53,3 +53,8 @@ desktop.ini
 !.env.example
 *.pem
 *.key
+
+# Android signing. The keystore lives in ~/.android/keystores, never here.
+*.jks
+*.keystore
+keystore.properties
