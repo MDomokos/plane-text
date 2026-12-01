@@ -6,7 +6,7 @@
 import { start, navigate, DEFAULT_ROUTE } from './router.js';
 import { store } from './state.js';
 import { startOffline, takeInbox } from './offline.js';
-import { setSharedText } from './pipeline.js';
+import { setSharedText, setSharedImage } from './pipeline.js';
 import './screens/index.js';
 
 const container = document.getElementById('app-screen');
@@ -75,23 +75,33 @@ startOffline({ store, slot: headerSlot });
 //
 // After the router starts, because blocking first paint on a cache read would
 // cost every launch for a case that only happens on Android.
-function arrive(text) {
-  if (!text) return;
-  setSharedText(text);
+function openPaste() {
   // Not straight to `compose`: the decode can fail, and paste is the screen
   // that knows how to say so (spec 8).
   if (!window.location.hash.includes('paste')) navigate('paste', null, { replace: true });
   else window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
+function arrive(text) {
+  if (!text) return;
+  setSharedText(text);
+  openPaste();
+}
 takeInbox().then(arrive);
 
 // The same arrival inside the Android app, where the WebView ignores the
-// manifest's share target. MainActivity.kt holds the text; it is pulled once
-// now (the app was opened by the share) and again whenever a share lands on
-// the running app.
+// manifest's share target. MainActivity.kt holds what was shared, a message or
+// a photo; it is pulled once now (the app was opened by the share) and again
+// whenever a share lands on the running app.
 const native = globalThis.PlaneTextNative;
 if (native) {
-  const pull = () => arrive(native.takeShared());
+  const pull = async () => {
+    arrive(native.takeShared());
+    const image = native.takeSharedImage();
+    if (!image) return;
+    // A data URL, because the bridge passes strings only.
+    setSharedImage(await (await fetch(image)).blob());
+    openPaste();
+  };
   window.addEventListener('pt-shared', pull);
   pull();
 }

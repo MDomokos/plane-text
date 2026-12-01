@@ -20,6 +20,7 @@ it exists, so the browser build is unchanged:
 | `share(text)` | `ACTION_SEND` chooser, `text/plain` | `app/artefact.js` `share()` |
 | `save(name, mime, base64)` | Writes to Downloads through MediaStore (Android 10+, no permission) | `app/artefact.js` `download()` |
 | `takeShared()` | Returns text another app shared in (the `ACTION_SEND` intent-filter), once | `app/main.js` |
+| `takeSharedImage()` | Returns a photo another app shared in, as a data URL, once. It takes the photo picker's path to the viewer | `app/main.js`, `app/screens/paste.js` |
 
 `share` and `save` return `""` or the error text. Android 7-9 cannot save (the
 status line says so); they can still share.

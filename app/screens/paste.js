@@ -84,7 +84,7 @@ import * as recents from '../recents.js';
 import { thumbStrip } from '../thumbstrip.js';
 import { settingsGear } from '../gear.js';
 import { artefact } from '../artefact.js';
-import { decodeMessage, looksLikeMessage, setSubject, takeSharedText } from '../pipeline.js';
+import { decodeMessage, looksLikeMessage, setSubject, takeSharedText, takeSharedImage } from '../pipeline.js';
 import { flash } from '../motion.js';
 
 // The system picker and the File -> RGBA decode are app/photopicker.js as of
@@ -681,5 +681,10 @@ export default register(defineScreen({
     // success, and the error path needs somewhere to draw if it does not.
     const incoming = takeSharedText();
     if (incoming) queueMicrotask(() => { if (!ctx.signal.aborted) openMessage(incoming); });
+
+    // A photo shared into the Android app. It takes the picker's path, so it
+    // lands on the viewer or fails with the picker's message.
+    const picture = takeSharedImage();
+    if (picture) picker.use(picture);
   },
 }));

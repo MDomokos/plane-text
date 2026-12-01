@@ -6,7 +6,7 @@
 //   importScripts('app/precache-manifest.classic.js');
 //   self.PRECACHE.map(function (p) { return new URL(p, self.location).href; });
 
-self.PRECACHE_VERSION = 'pt-33ef3a13b15e';
+self.PRECACHE_VERSION = 'pt-3120f4138d41';
 
 self.PRECACHE = [
   'app/actionbar.css',

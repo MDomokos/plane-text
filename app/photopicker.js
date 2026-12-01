@@ -81,12 +81,9 @@ export function photoPicker(host, { onPhoto = null, onError = null, signal = nul
   input.hidden = true;
   host.append(input);
 
-  input.addEventListener('change', async () => {
-    const file = input.files && input.files[0];
-    // Resetting the value is what makes picking the SAME file twice fire change
-    // a second time. Without it the second attempt looks like a dead control.
-    input.value = '';
-    if (!file) return;
+  // Also the way in for an image that did not come from the picker: a photo
+  // shared into the Android app. One decode and one error message for both.
+  async function use(file) {
     try {
       const photo = await photoFromFile(file);
       if (signal?.aborted) return;
@@ -96,10 +93,19 @@ export function photoPicker(host, { onPhoto = null, onError = null, signal = nul
       if (signal?.aborted) return;
       onError?.(UNREADABLE);
     }
+  }
+
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    // Resetting the value is what makes picking the SAME file twice fire change
+    // a second time. Without it the second attempt looks like a dead control.
+    input.value = '';
+    if (file) use(file);
   }, { signal });
 
   return {
     el: input,
     open() { input.click(); },
+    use,
   };
 }

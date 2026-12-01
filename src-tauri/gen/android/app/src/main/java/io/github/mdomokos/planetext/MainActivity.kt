@@ -18,6 +18,7 @@ import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {
   private var webView: WebView? = null
   @Volatile private var shared = ""
+  @Volatile private var sharedImage: Uri? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -39,10 +40,18 @@ class MainActivity : TauriActivity() {
 
   private fun receive(intent: Intent) {
     if (intent.action != Intent.ACTION_SEND) return
-    shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
-    // The page pulls the text with takeShared(), so no message text is ever
-    // spliced into script. On a cold start nothing listens yet and main.js
-    // pulls once at startup instead.
+    if (intent.type?.startsWith("image/") == true) {
+      @Suppress("DEPRECATION") // the typed overload is API 33+
+      val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return
+      // Another app chose this address. Only a content provider's, never a file path.
+      if (uri.scheme != "content") return
+      sharedImage = uri
+    } else {
+      shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
+    }
+    // The page pulls with takeShared() / takeSharedImage(), so nothing shared
+    // is ever spliced into script. On a cold start nothing listens yet and
+    // main.js pulls once at startup instead.
     webView?.evaluateJavascript("window.dispatchEvent(new Event('pt-shared'))", null)
   }
 
@@ -50,6 +59,22 @@ class MainActivity : TauriActivity() {
   inner class Bridge {
     @JavascriptInterface
     fun takeShared(): String = shared.also { shared = "" }
+
+    // The shared photo as a data URL, or "" when there is none. A failed read
+    // returns an empty data URL, which the page's image decoder rejects with
+    // its usual "could not be read" message.
+    // shortcut: the whole file crosses as base64, so a huge image fails that way; downscale here if that happens in practice.
+    @JavascriptInterface
+    fun takeSharedImage(): String {
+      val uri = sharedImage ?: return ""
+      sharedImage = null
+      return try {
+        val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        "data:${contentResolver.getType(uri) ?: "image/jpeg"};base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+      } catch (e: Throwable) { // Throwable: running out of memory is not an Exception
+        "data:,"
+      }
+    }
 
     @JavascriptInterface
     fun share(text: String): String = try {

@@ -64,6 +64,20 @@ export function takeSharedText() {
   return out;
 }
 
+// The same hand-off for a photo shared into the Android app (main.js). A Blob,
+// taken once for the same reason.
+let sharedImage = null;
+
+export function setSharedImage(blob) {
+  sharedImage = blob || null;
+}
+
+export function takeSharedImage() {
+  const out = sharedImage;
+  sharedImage = null;
+  return out;
+}
+
 // Encode a photo at the current style and size.
 //
 // Every option is read from the store or resolved from src/. currentCols() is
